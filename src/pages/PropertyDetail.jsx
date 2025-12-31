@@ -3,9 +3,11 @@ import { motion } from 'framer-motion';
 import { FiHome, FiMaximize2, FiCalendar, FiTrendingUp, FiUsers, FiDollarSign, FiGrid } from 'react-icons/fi';
 import { FacebookShareButton, TwitterShareButton, LinkedinShareButton } from 'react-share';
 import { FaFacebook, FaTwitter, FaLinkedin, FaEthereum, FaWallet } from 'react-icons/fa';
+import { useWallet } from '../contexts/WalletContext';
 
 function PropertyDetail() {
   const { id } = useParams();
+  const { account, connectWallet, isConnecting, isConnected } = useWallet();
 
   const property = {
     id: parseInt(id),
@@ -288,9 +290,13 @@ function PropertyDetail() {
                 View 3D Model
               </Link>
 
-              <button className="btn w-full mb-4 flex items-center justify-center">
+              <button 
+                className="btn w-full mb-4 flex items-center justify-center"
+                onClick={connectWallet}
+                disabled={isConnecting}
+              >
                 <FaWallet className="mr-2" />
-                Connect Wallet to Invest
+                {isConnecting ? 'Connecting...' : isConnected ? `${account?.slice(0, 6)}...${account?.slice(-4)}` : 'Connect Wallet to Invest'}
               </button>
               
               <div className="flex items-center justify-center space-x-4 pt-4 border-t">

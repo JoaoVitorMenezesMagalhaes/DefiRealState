@@ -40,4 +40,11 @@ router.post('/markAsSold/:propertySlug', propertyController.markAsSold);
 //Properties filter
 router.get('/filter', propertyController.filterProperties);
 
+//Blockchain flow
+router.post('/blockchain/:propertySlug', propertyController.createBlockchainTransaction);
+router.post('/seller-sign/:propertySlug', propertyController.sellerSignContract);
+router.post('/buyer-sign/:propertySlug', propertyController.buyerSignAndDeposit);
+router.post('/realtor-review/:propertySlug', propertyController.realtorReview);
+router.post('/finalize/:propertySlug', propertyController.finalizeTransaction);
+
 module.exports = router;

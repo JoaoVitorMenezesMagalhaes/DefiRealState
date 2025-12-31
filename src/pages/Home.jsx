@@ -5,9 +5,11 @@ import { FiArrowRight, FiUser, FiClock } from 'react-icons/fi';
 import { FaWallet, FaStore, FaMoneyBillWave, FaExchangeAlt, FaChartLine, FaLock, FaUserCog, FaCoins } from 'react-icons/fa';
 import { SiEthereum } from 'react-icons/si';
 import { FiChevronDown, FiChevronUp } from 'react-icons/fi';
+import { useWallet } from '../contexts/WalletContext';
 
 function Home() {
   const [openSections, setOpenSections] = useState({});
+  const { account, connectWallet, isConnecting, isConnected } = useWallet();
 
   const featuredProperties = [
     {
@@ -427,9 +429,11 @@ function Home() {
               </Link>
               <button
                 className="btn bg-gradient-to-r from-primary-700 to-primary-800 hover:from-primary-800 hover:to-primary-900"
+                onClick={connectWallet}
+                disabled={isConnecting}
               >
                 <FaWallet className="mr-2" />
-                Connect Wallet
+                {isConnecting ? 'Connecting...' : isConnected ? `${account?.slice(0, 6)}...${account?.slice(-4)}` : 'Connect Wallet'}
               </button>
             </div>
           </div>

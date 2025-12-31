@@ -4,6 +4,13 @@ const fs = require('fs');
 var Grid  = require('gridfs-stream');
 
 const helpers = require('../providers/helper');
+const {
+    web3,
+    account,
+    factoryContract,
+    getHomeTransactionContract
+} = require('../providers/blockchain.provider');
+
 var propertyType = require('../models/propertyTypes');
 var Property = require('../models/property');
 
@@ -177,5 +184,176 @@ module.exports = {
             });
           }
         }) 
+    },
+
+    createBlockchainTransaction: async (req, res) => {
+        try {
+          const { sellerAddress, buyerAddress } = req.body;
+      
+          if (!sellerAddress || !buyerAddress) {
+            throw new Error('sellerAddress and buyerAddress are required');
+          }
+      
+          // Mock property (no DB for now)
+          const property = {
+            address: '123 Crypto St',
+            zip: '12345',
+            city: 'São Paulo',
+            realtorFee: 5,
+            price: 100,
+            blockchainContractAddress: null
+          };
+      
+          if (property.blockchainContractAddress) {
+            throw new Error('Blockchain transaction already exists');
+          }
+      
+          // 1️⃣ Predict contract address (Web3 v4 pattern)
+          const predictedContractAddress =
+            await factoryContract.methods.create(
+              property.address,
+              property.zip,
+              property.city,
+              property.realtorFee,
+              web3.utils.toWei(property.price.toString(), 'ether'),
+              account.address,
+              sellerAddress,
+              buyerAddress
+            ).call({ from: account.address });
+      
+          // 2️⃣ Execute transaction
+          const tx =
+            await factoryContract.methods.create(
+              property.address,
+              property.zip,
+              property.city,
+              property.realtorFee,
+              web3.utils.toWei(property.price.toString(), 'ether'),
+              account.address,
+              sellerAddress,
+              buyerAddress
+            ).send({ from: account.address });
+      
+          // 3️⃣ Persist (mock)
+          property.blockchainContractAddress = predictedContractAddress;
+      
+          res.status(200).json({
+            message: 'Blockchain transaction created',
+            contractAddress: predictedContractAddress,
+            txHash: tx.transactionHash
+          });
+      
+        } catch (err) {
+          res.status(400).json({ message: err.message });
+        }
+      },
+      
+    
+    sellerSignContract: async (req, res) => {
+        try {
+          const { sellerAddress, contractAddress } = req.body;
+      
+          if (!sellerAddress || !contractAddress) {
+            throw new Error('sellerAddress and contractAddress are required');
+          }
+      
+          const contract = getHomeTransactionContract(contractAddress);
+      
+          const tx = await contract.methods
+            .sellerSignContract()
+            .send({ from: sellerAddress });
+      
+          res.status(200).json({
+            message: 'Seller signed contract',
+            txHash: tx.transactionHash
+          });
+      
+        } catch (err) {
+          res.status(400).json({ message: err.message });
+        }
+    },
+      
+    
+    buyerSignAndDeposit: async (req, res) => {
+        try {
+          const { buyerAddress, contractAddress, deposit } = req.body;
+      
+          if (!buyerAddress || !contractAddress || !deposit) {
+            throw new Error('buyerAddress, contractAddress and deposit are required');
+          }
+      
+          const contract = getHomeTransactionContract(contractAddress);
+          const depositWei = web3.utils.toWei(deposit.toString(), 'ether');
+      
+          const tx = await contract.methods
+            .buyerSignContractAndPayDeposit()
+            .send({
+              from: buyerAddress,
+              value: depositWei
+            });
+      
+          res.status(200).json({
+            message: 'Buyer signed and paid deposit',
+            txHash: tx.transactionHash
+          });
+      
+        } catch (err) {
+          res.status(400).json({ message: err.message });
+        }
+    },
+      
+    
+    realtorReview: async (req, res) => {
+        try {
+          const { contractAddress, accepted } = req.body;
+      
+          if (!contractAddress || typeof accepted !== 'boolean') {
+            throw new Error('contractAddress and accepted(boolean) are required');
+          }
+      
+          const contract = getHomeTransactionContract(contractAddress);
+      
+          const tx = await contract.methods
+            .realtorReviewedClosingConditions(accepted)
+            .send({ from: account.address });
+      
+          res.status(200).json({
+            message: 'Realtor reviewed conditions',
+            txHash: tx.transactionHash
+          });
+      
+        } catch (err) {
+          res.status(400).json({ message: err.message });
+        }
+    },
+      
+    
+    finalizeTransaction: async (req, res) => {
+        try {
+          const { buyerAddress, contractAddress, remainingAmount } = req.body;
+      
+          if (!buyerAddress || !contractAddress || !remainingAmount) {
+            throw new Error('buyerAddress, contractAddress and remainingAmount are required');
+          }
+      
+          const contract = getHomeTransactionContract(contractAddress);
+          const remainingWei = web3.utils.toWei(remainingAmount.toString(), 'ether');
+      
+          const tx = await contract.methods
+            .buyerFinalizeTransaction()
+            .send({
+              from: buyerAddress,
+              value: remainingWei
+            });
+      
+          res.status(200).json({
+            message: 'Transaction finalized',
+            txHash: tx.transactionHash
+          });
+      
+        } catch (err) {
+          res.status(400).json({ message: err.message });
+        }
     }
+      
 }

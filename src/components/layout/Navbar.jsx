@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FiMenu, FiX } from 'react-icons/fi';
+import { useWallet } from '../../contexts/WalletContext';
 
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const { account, connectWallet, isConnecting, isConnected } = useWallet();
 
   const navigation = [
     { name: 'Home', href: '/' },
@@ -41,8 +43,10 @@ function Navbar() {
             ))}
             <button
               className="btn"
+              onClick={connectWallet}
+              disabled={isConnecting}
             >
-              Connect
+              {isConnecting ? 'Connecting...' : isConnected ? `${account?.slice(0, 6)}...${account?.slice(-4)}` : 'Connect'}
             </button>
           </div>
 
@@ -74,9 +78,13 @@ function Navbar() {
               ))}
               <button
                 className="block mx-2 mt-2 px-3 py-2 text-base font-medium btn w-auto"
-                onClick={() => setIsOpen(false)}
+                onClick={() => {
+                  connectWallet();
+                  setIsOpen(false);
+                }}
+                disabled={isConnecting}
               >
-                Connect
+                {isConnecting ? 'Connecting...' : isConnected ? `${account?.slice(0, 6)}...${account?.slice(-4)}` : 'Connect'}
               </button>
             </div>
           </div>
